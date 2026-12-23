@@ -1,0 +1,111 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTrade(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.pair is string && data.pair.size() >= 3 && data.pair.size() <= 15 &&
+             data.direction is string && (data.direction == 'BUY' || data.direction == 'SELL') &&
+             data.entryTime is string && data.entryTime.size() >= 1 && data.entryTime.size() <= 40 &&
+             data.exitTime is string && data.exitTime.size() >= 1 && data.exitTime.size() <= 40 &&
+             data.lotSize is number && data.lotSize > 0 && data.lotSize <= 10000 &&
+             data.profitLoss is number && data.profitLoss >= -10000000 && data.profitLoss <= 10000000 &&
+             (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 2000)) &&
+             (!('screenshotUri' in data) || data.screenshotUri == null || (data.screenshotUri is string && data.screenshotUri.size() <= 1000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWatchlistItem(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 24 &&
+             data.displayCode is string && data.displayCode.size() >= 1 && data.displayCode.size() <= 16 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.category is string && (
+               data.category == 'COMMODITY' ||
+               data.category == 'INDEX' ||
+               data.category == 'STOCK' ||
+               data.category == 'KENYA_STOCK'
+             ) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId}/trades/{tradeId} {
+      allow get: if isOwner(userId) && isValidId(tradeId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(tradeId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'pair', 'direction', 'entryTime', 'exitTime',
+                         'lotSize', 'profitLoss', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'pair', 'direction', 'entryTime', 'exitTime',
+                         'lotSize', 'profitLoss', 'notes', 'screenshotUri',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTrade(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(tradeId) &&
+                       isValidTrade(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'pair', 'direction', 'entryTime', 'exitTime',
+                         'lotSize', 'profitLoss', 'notes', 'screenshotUri',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(tradeId);
+    }
+
+    match /users/{userId}/watchlist/{itemId} {
+      allow get: if isOwner(userId) && isValidId(itemId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(itemId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'symbol', 'displayCode', 'name', 'category', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'symbol', 'displayCode', 'name', 'category', 'createdAt'
+                       ]) &&
+                       isValidWatchlistItem(incoming(), userId);
+
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(itemId);
+    }
+  }
+}

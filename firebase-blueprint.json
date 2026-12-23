@@ -1,0 +1,124 @@
+{
+  "entities": {
+    "TradeEntry": {
+      "title": "Trade Entry",
+      "description": "A single logged forex trade inside a user's personal trading journal.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "pair": {
+          "type": "string",
+          "description": "Currency pair traded, e.g. EUR/USD."
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["BUY", "SELL"],
+          "description": "Trade direction."
+        },
+        "entryTime": {
+          "type": "string",
+          "description": "User-entered trade entry timestamp label."
+        },
+        "exitTime": {
+          "type": "string",
+          "description": "User-entered trade exit timestamp label."
+        },
+        "lotSize": {
+          "type": "number",
+          "description": "Position size in standard lots."
+        },
+        "profitLoss": {
+          "type": "number",
+          "description": "Realized profit or loss in account currency."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional personal notes and execution review."
+        },
+        "screenshotUri": {
+          "type": "string",
+          "description": "Optional local URI to a chart screenshot selected via Android Photo Picker."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "pair",
+        "direction",
+        "entryTime",
+        "exitTime",
+        "lotSize",
+        "profitLoss",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WatchlistItem": {
+      "title": "Watchlist Item",
+      "description": "A user's favorited commodity or market index tracked in their personal watchlist.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "symbol": {
+          "type": "string",
+          "description": "Yahoo Finance ticker symbol, e.g. GC=F or ^GSPC."
+        },
+        "displayCode": {
+          "type": "string",
+          "description": "Short trader code, e.g. XAU/USD or SPX500."
+        },
+        "name": {
+          "type": "string",
+          "description": "Instrument display name."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["COMMODITY", "INDEX", "STOCK", "KENYA_STOCK"],
+          "description": "Asset category (commodity, index, global stock, or NSE Kenya stock)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "symbol",
+        "displayCode",
+        "name",
+        "category",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/trades/{tradeId}": {
+      "schema": {
+        "$ref": "#/entities/TradeEntry"
+      },
+      "description": "User-scoped trading journal entries owned exclusively by {userId}."
+    },
+    "/users/{userId}/watchlist/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/WatchlistItem"
+      },
+      "description": "User-scoped favorite commodities and indices watchlist owned exclusively by {userId}."
+    }
+  }
+}

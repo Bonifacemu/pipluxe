@@ -1,0 +1,6 @@
+{
+  "name": "PipLuxe",
+  "description": "Forex lot size calculator, live exchange rate converter, and personal trading journal with a sleek liquid-glass neon interface.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
